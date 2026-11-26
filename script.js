@@ -449,13 +449,12 @@ const showSlides = () => {
  * =================================================================
  */
 
-// Placeholder API endpoints (some use 'demo' keys and will require replacement)
 const apis = {
-    crypto: "https://api.coingecko.com/api/v3/status_updates",
-    energy: "https://newsdata.io/api/1/news?apikey=pub_28644e7b1b38b18c612fc245ad44195b69c1&q=renewable%20energy&language=fr",
-    webdev: "https://newsapi.org/v2/everything?q=web%20development&language=fr&apiKey=demo", // Replace 'demo' with your key
-    "tech-news": "https://gnews.io/api/v4/search?q=intelligence%20artificielle&lang=fr&token=demo", // Replace 'demo'
-    stocks: "https://financialmodelingprep.com/api/v3/stock_news?limit=3&apikey=demo"
+    crypto: "https://dev.to/api/articles?tag=cryptocurrency&per_page=10",
+    energy: "https://dev.to/api/articles?tag=renewableenergy&per_page=10",
+    webdev: "https://dev.to/api/articles?tag=webdev&per_page=10",
+    "tech-news": "https://dev.to/api/articles?tag=technology&per_page=10",
+    stocks: "https://dev.to/api/articles?tag=stocks&per_page=10"
 };
 
 
@@ -627,6 +626,7 @@ const fetchStockPageData = async () => {
  */
 const fetchEnergyPageData = async () => {
     const metricsContainer = document.getElementById('energy-metrics');
+    const trendsContainer = document.getElementById('emerging-trends');
     if (!metricsContainer) return;
 
     const metricsData = {
@@ -660,21 +660,99 @@ const fetchEnergyPageData = async () => {
     }
     metricsContainer.innerHTML = metricsHtml;
 
-    // highlightActiveCategory(); // assuming a function exists
+    if (trendsContainer) {
+        try {
+            const response = await fetch('https://dev.to/api/articles?tag=renewableenergy&per_page=3');
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const articles = await response.json();
+            if (articles.length) {
+                trendsContainer.innerHTML = articles.map((article) => `
+                    <div class="news-item">
+                        <span class="topic-badge">RENEWABLE ENERGY</span>
+                        <a href="${escapeAttribute(article.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(article.title)}</a>
+                    </div>`).join('');
+            }
+        } catch (error) {
+            console.warn('Renewable energy feed unavailable:', error);
+        }
+    }
 };
 
 /**
  * Placeholder function for the Tech News page. Content is primarily static.
  */
-const fetchTechPageData = () => {
-    // highlightActiveCategory(); // assuming a function exists
+const fetchTechPageData = async () => {
+    const featured = document.getElementById('featured-tech-story');
+    const updates = document.getElementById('latest-tech-updates');
+    if (!featured || !updates) return;
+
+    try {
+        const idsResponse = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
+        if (!idsResponse.ok) throw new Error(`HTTP ${idsResponse.status}`);
+        const ids = await idsResponse.json();
+        const stories = await Promise.all(
+            ids.slice(0, 12).map(async (id) => {
+                const response = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`);
+                return response.ok ? response.json() : null;
+            })
+        );
+        const liveStories = stories
+            .filter((story) => story && story.type === 'story' && story.title)
+            .slice(0, 6);
+        if (!liveStories.length) throw new Error('No live stories');
+
+        const main = liveStories[0];
+        featured.innerHTML = `
+            <div class="news-item large-item live-story">
+                <span class="topic-badge">LIVE TECHNOLOGY</span>
+                <h4>${escapeHtml(main.title)}</h4>
+                <p>Current technology discussion from Hacker News, with ${main.descendants || 0} community responses.</p>
+                <span class="news-source">Hacker News | ${formatApiDate(main.time)}</span>
+                <a href="${escapeAttribute(main.url || `https://news.ycombinator.com/item?id=${main.id}`)}" class="read-more" target="_blank" rel="noopener noreferrer">Read More &rarr;</a>
+            </div>`;
+
+        updates.innerHTML = liveStories.slice(1).map((story) => `
+            <article class="blog-card tech-live-card">
+                <div class="card-content">
+                    <span class="topic-badge">TECH UPDATE</span>
+                    <h4>${escapeHtml(story.title)}</h4>
+                    <p class="post-date">${story.score || 0} points | ${formatApiDate(story.time)}</p>
+                    <a href="${escapeAttribute(story.url || `https://news.ycombinator.com/item?id=${story.id}`)}" class="read-more" target="_blank" rel="noopener noreferrer">Read More &rarr;</a>
+                </div>
+            </article>`).join('');
+    } catch (error) {
+        console.warn('Hacker News API unavailable:', error);
+    }
 };
 
 /**
  * Placeholder function for the Web Development page. Content is primarily static.
  */
-const fetchWebDevPageData = () => {
-    // highlightActiveCategory(); // assuming a function exists
+const fetchWebDevPageData = async () => {
+    const frameworks = document.getElementById('frameworks-news');
+    if (!frameworks) return;
+
+    try {
+        const response = await fetch('https://dev.to/api/articles?tag=webdev&per_page=6');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const articles = await response.json();
+        if (!articles.length) return;
+
+        frameworks.innerHTML = articles.slice(0, 3).map((article) => `
+            <article class="blog-card">
+                <div class="card-media">
+                    <img src="${escapeAttribute(article.cover_image || article.social_image || 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80')}" alt="">
+                </div>
+                <div class="card-content">
+                    <span class="topic-badge">WEB DEVELOPMENT</span>
+                    <h4>${escapeHtml(article.title)}</h4>
+                    <p class="post-date">${escapeHtml(article.readable_publish_date || 'Latest article')}</p>
+                    <a href="${escapeAttribute(article.url)}" class="read-more" target="_blank" rel="noopener noreferrer">Read Article &rarr;</a>
+                </div>
+            </article>`).join('');
+    } catch (error) {
+        console.warn('Dev.to web development feed unavailable:', error);
+    }
 };
 
 
@@ -940,24 +1018,9 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchWebDevPageData();
     }
 
-    // 5. Initialize Blog Filtering and News Fetching (if on blog page)
-    if (document.querySelector('.blog-grid')) {
-        filterBlogPosts();
-
-        // Group cards by category and fetch news for each
-        const cards = document.querySelectorAll(".blog-card");
-        const categories = {};
-        cards.forEach(card => {
-            const cat = card.dataset.category;
-            if (cat && !categories[cat]) categories[cat] = [];
-            if (cat) categories[cat].push(card);
-        });
-
-        Object.entries(categories).forEach(([category, cardList]) => {
-            if (apis[category]) {
-                fetchNews(category, apis[category], cardList);
-            }
-        });
+    // 5. Initialize blog news and topics
+    if (document.getElementById('blog-container')) {
+        updateAllSections();
     }
 
     // 6. Modal Close Handler (Click outside the modal)
@@ -1007,10 +1070,7 @@ document.addEventListener('DOMContentLoaded', highlightActiveMenu);
 async function updateAllSections() {
     if (!document.getElementById('blog-container')) return;
     fetchCryptoNews();
-    fetchDevToArticle();
-    fetchDevToArticleByTag('renewableenergy', 'energy');
-    fetchDevToArticleByTag('ai', 'tech-news');
-    fetchDevToArticleByTag('stockmarket', 'stocks');
+    fetchDevToBlogCards();
 }
 
 // --- Specialized Fetchers ---
@@ -1065,6 +1125,28 @@ async function fetchDevToArticleByTag(tag, category) {
     } catch (err) { console.warn(`Dev.to API unavailable (${category}):`, err); }
 }
 
+async function fetchDevToBlogCards() {
+    const requests = [
+        ['webdev', 'webdev'],
+        ['renewableenergy', 'energy'],
+        ['ai', 'tech-news'],
+        ['stocks', 'stocks'],
+        ['cryptocurrency', 'crypto']
+    ];
+
+    for (const [tag, category] of requests) {
+        try {
+            const response = await fetch(`https://dev.to/api/articles?tag=${encodeURIComponent(tag)}&per_page=1`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const articles = await response.json();
+            if (articles[0]) populateCard(articles[0], category, 'Dev.to');
+        } catch (error) {
+            console.warn(`Dev.to feed unavailable (${category}):`, error);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 350));
+    }
+}
+
 // --- UI Helper ---
 
 function populateCard(article, category, source) {
@@ -1085,12 +1167,15 @@ function populateCard(article, category, source) {
 
     // Update the DOM
     const imgElement = card.querySelector('img');
-    imgElement.src = image;
+    if (imgElement) imgElement.src = image;
     
     // Add an error handler in case the API image link is broken
-    imgElement.onerror = function() {
-        this.src = 'https://via.placeholder.com/600x400?text=Image+Not+Found';
-    };
+    if (imgElement) {
+        imgElement.onerror = function() {
+            this.onerror = null;
+            this.src = 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80';
+        };
+    }
 
     card.querySelector('h3').innerText = title;
     card.querySelector('.post-date').innerText = `${category.toUpperCase()} | ${formattedDate}`;
@@ -1101,6 +1186,28 @@ function populateCard(article, category, source) {
         readMore.target = '_blank';
         readMore.rel = 'noopener noreferrer';
     }
+
+}
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function escapeAttribute(value) {
+    return escapeHtml(value).replace(/`/g, '&#096;');
+}
+
+function formatApiDate(timestamp) {
+    if (!timestamp) return 'Recently';
+    const date = new Date(timestamp * 1000);
+    return Number.isNaN(date.getTime())
+        ? 'Recently'
+        : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // Start the process
