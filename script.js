@@ -391,6 +391,10 @@ const setLanguage = (lang) => {
         }
     });
 
+    document.querySelectorAll('.lang-switcher').forEach(button => {
+        button.classList.toggle('active', button.dataset.lang === lang);
+    });
+
     const titleElement = document.querySelector('title');
     const titleKey = titleElement.getAttribute('data-i18n');
     if (titleElement && translations[lang] && translations[lang][titleKey]) {
@@ -418,7 +422,7 @@ const setTheme = (theme) => {
     document.querySelectorAll('.theme-btn').forEach(btn => {
         btn.classList.remove('active');
     });
-    const activeThemeBtn = document.querySelector(`[data-theme="${theme}"]`);
+    const activeThemeBtn = document.querySelector(`.theme-btn[data-theme="${theme}"]`);
     if (activeThemeBtn) {
         activeThemeBtn.classList.add('active');
     }
@@ -690,6 +694,18 @@ const fetchEnergyPageData = async () => {
     }
 };
 
+function closeDropdown(container, restoreFocus = false) {
+    if (!container) return;
+    container.classList.remove('open');
+    container.classList.add('closed');
+
+    const trigger = container.querySelector(':scope > button');
+    if (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus();
+    }
+}
+
 /**
  * Placeholder function for the Tech News page. Content is primarily static.
  */
@@ -774,6 +790,8 @@ const fetchWebDevPageData = async () => {
  * =================================================================
  * Functions for opening, closing, and populating the crypto detail modal.
  */
+const coinDetailModal = document.getElementById('coin-detail-modal');
+let chartInstance = null;
 
 /**
  * Opens the coin detail modal, sets up the default timeframe, and initiates data loading.
@@ -994,28 +1012,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Attach Event Listeners for Language & Theme Switches
     document.querySelectorAll('.lang-switcher').forEach(button => {
-        button.addEventListener('click', (e) => {
-            const lang = e.target.getAttribute('data-lang');
+        button.addEventListener('click', () => {
+            const lang = button.getAttribute('data-lang');
             if (lang) setLanguage(lang);
+            closeDropdown(button.closest('.dropdown-container'), true);
         });
     });
 
     document.querySelectorAll('.dropdown-container').forEach(container => {
         const button = container.querySelector(':scope > button');
         if (!button) return;
+        container.classList.add('closed');
         button.setAttribute('aria-haspopup', 'true');
         button.setAttribute('aria-expanded', 'false');
         button.addEventListener('click', () => {
-            const isOpen = container.classList.toggle('open');
-            button.setAttribute('aria-expanded', String(isOpen));
+            const shouldOpen = !container.classList.contains('open');
+            document.querySelectorAll('.dropdown-container.open').forEach(openContainer => {
+                closeDropdown(openContainer);
+            });
+            if (shouldOpen) {
+                container.classList.remove('closed');
+                container.classList.add('open');
+                button.setAttribute('aria-expanded', 'true');
+            }
         });
     });
 
     document.querySelectorAll('.theme-btn').forEach(button => {
         button.addEventListener('click', (e) => {
-            const theme = e.target.getAttribute('data-theme');
+            const theme = button.getAttribute('data-theme');
             if (theme) setTheme(theme);
+            closeDropdown(button.closest('.dropdown-container'), true);
         });
+    });
+
+    document.addEventListener('click', (event) => {
+        document.querySelectorAll('.dropdown-container.open').forEach(container => {
+            if (!container.contains(event.target)) closeDropdown(container);
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const openContainer = document.querySelector('.dropdown-container.open');
+        if (openContainer) closeDropdown(openContainer, true);
     });
 
     // 4. Run Page-Specific Data Fetchers
@@ -1045,7 +1085,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 6. Modal Close Handler (Click outside the modal)
     window.onclick = function (event) {
-        if (event.target === coinDetailModal) {
+        if (coinDetailModal && event.target === coinDetailModal) {
             closeCoinModal();
         }
     };

@@ -637,13 +637,13 @@ nav ul li a {
     flex-direction: column;
 }
 
-.dropdown-container:hover .dropdown-content {
+.dropdown-container:focus-within:not(.closed) .dropdown-content,
+.dropdown-container.open .dropdown-content {
     display: flex;
 }
 
-.dropdown-container:focus-within .dropdown-content,
-.dropdown-container.open .dropdown-content {
-    display: flex;
+.dropdown-container.closed .dropdown-content {
+    display: none;
 }
 
 /* --- Language and Theme Button Styles --- */
@@ -665,7 +665,8 @@ nav ul li a {
 }
 
 .dropdown-container button.active {
-    color: var(--text-color);
+    background-color: color-mix(in srgb, var(--primary-color) 14%, var(--surface-color));
+    color: var(--primary-color);
     font-weight: bold;
 }
 
