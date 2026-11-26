@@ -8,6 +8,10 @@
 const translations = {
     "fr": {
         "home_title": "Besmillah JAMALI - Développeur Web",
+        "home_eyebrow": "Portfolio créatif · France",
+        "home_intro_eyebrow": "Ce que je fais",
+        "home_intro_title": "Du design réfléchi. Du code qui fonctionne.",
+        "home_intro_text": "Je crée des expériences numériques claires et utiles, en alliant design, développement web et curiosité technique.",
         "home_tagline": "Créons ensemble des expériences digitales remarquables.",
         "home_subtagline": "Développeur Web | Designer Graphique",
         "cta_button_text": "Voir mes projets",
@@ -124,6 +128,10 @@ const translations = {
     },
     "en": {
         "home_title": "Besmillah JAMALI - Web Developer",
+        "home_eyebrow": "Creative portfolio · France",
+        "home_intro_eyebrow": "What I do",
+        "home_intro_title": "Thoughtful design. Code that works.",
+        "home_intro_text": "I create clear, useful digital experiences by bringing together design, web development, and technical curiosity.",
         "home_tagline": "Let's create remarkable digital experiences together.",
         "home_subtagline": "Web Developer | Graphic Designer",
         "cta_button_text": "View My Projects",
@@ -240,6 +248,10 @@ const translations = {
     },
     "fa": {
         "home_title": "بسم الله جمالی - توسعه دهنده وب",
+        "home_eyebrow": "نمونه‌کار خلاقانه · فرانسه",
+        "home_intro_eyebrow": "کاری که انجام می‌دهم",
+        "home_intro_title": "طراحی سنجیده، کدی که کار می‌کند.",
+        "home_intro_text": "تجربه‌های دیجیتالی روشن و کاربردی می‌سازم و طراحی را با توسعه وب و کنجکاوی فنی پیوند می‌دهم.",
         "home_tagline": "بیایید با هم تجربه های دیجیتالی فوق العاده بسازیم.",
         "home_subtagline": "توسعه دهنده وب | طراح گرافیک",
         "cta_button_text": "مشاهده پروژه‌های من",
@@ -966,6 +978,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const storedTheme = localStorage.getItem('selectedTheme') || 'dark';
     setTheme(storedTheme);
+
+    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('header nav a[href]').forEach((link) => {
+        const linkedPage = new URL(link.getAttribute('href'), window.location.href).pathname.split('/').pop();
+        if (linkedPage === currentPage) {
+            link.setAttribute('aria-current', 'page');
+        }
+    });
 
     // 2. Start Slideshow for Hero Section
     if (document.querySelector('.hero')) {
