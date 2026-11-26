@@ -902,6 +902,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('.dropdown-container').forEach(container => {
+        const button = container.querySelector(':scope > button');
+        if (!button) return;
+        button.setAttribute('aria-haspopup', 'true');
+        button.setAttribute('aria-expanded', 'false');
+        button.addEventListener('click', () => {
+            const isOpen = container.classList.toggle('open');
+            button.setAttribute('aria-expanded', String(isOpen));
+        });
+    });
+
     document.querySelectorAll('.theme-btn').forEach(button => {
         button.addEventListener('click', (e) => {
             const theme = e.target.getAttribute('data-theme');
@@ -991,104 +1002,67 @@ document.addEventListener('DOMContentLoaded', highlightActiveMenu);
 
 
 
-// fetch function for  crypto news in blog page
-
-async function fetchCryptoNews() {
-    const newsContainer = document.getElementById('crypto-news');
-    
-    try {
-        // ۱. دریافت داده‌ها از API
-        const response = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
-        const data = await response.json();
-        
-        // ۲. پاک کردن متن "Loading data..."
-        newsContainer.innerHTML = '';
-
-        // ۳. انتخاب ۵ خبر آخر و نمایش آن‌ها
-        const articles = data.Data.slice(0, 5); 
-
-        articles.forEach(article => {
-            const newsItem = `
-                <div class="news-item" style="margin-bottom: 15px;">
-                    <a href="${article.url}" target="_blank" style="text-decoration: none; color: inherit;">
-                        <img src="${article.imageurl}" alt="news" style="width: 50px; height: 50px; border-radius: 5px; float: left; margin-right: 10px;">
-                        <h4 style="margin: 0; font-size: 14px;">${article.title}</h4>
-                        <small style="color: #888;">${new Date(article.published_on * 1000).toLocaleDateString()}</small>
-                    </a>
-                    <div style="clear: both;"></div>
-                </div>
-            `;
-            newsContainer.innerHTML += newsItem;
-        });
-
-    } catch (error) {
-        console.error('Error fetching news:', error);
-        newsContainer.innerHTML = '<p>Error loading news. Please try again later.</p>';
-    }
-}
-
-// اجرای تابع هنگام لود شدن صفحه
-document.addEventListener('DOMContentLoaded', fetchCryptoNews);
-
-
-
-
 // section of home page in blog page
 
-
-const NEWS_API_KEY = 'a4e806c62e9740abaede4f54f9bedb6f';
-
 async function updateAllSections() {
-    // 1. CRYPTO BLOCK (Using CryptoCompare - Free & No Key needed for this)
-fetchNewsAPI('bitcoin market analysis', 'crypto');
-
-    // 2. WEB DEV CARD (Using Dev.to API - Best for coding content)
+    if (!document.getElementById('blog-container')) return;
+    fetchCryptoNews();
     fetchDevToArticle();
-
-    // 3. REMAINING CARDS (Using your NewsAPI Key)
-    // Energy Section
-    fetchNewsAPI('renewable energy engineering', 'energy');
-    // Tech News Section
-    fetchNewsAPI('artificial intelligence coding', 'tech-news');
-    // Stocks Section
-    fetchNewsAPI('stock market investing', 'stocks');
-    
+    fetchDevToArticleByTag('renewableenergy', 'energy');
+    fetchDevToArticleByTag('ai', 'tech-news');
+    fetchDevToArticleByTag('stockmarket', 'stocks');
 }
 
 // --- Specialized Fetchers ---
 
 async function fetchCryptoNews() {
+    const container = document.getElementById('crypto-news');
+    if (!container) return;
+
     try {
-        const response = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
-        const data = await response.json();
-        const container = document.getElementById('crypto-news');
-        container.innerHTML = data.Data.slice(0, 5).map(news => `
-            <div class="news-item" style="margin-bottom:12px; display:flex; align-items:center; gap:10px;">
-                <img src="${news.imageurl}" style="width:40px; height:40px; border-radius:4px;">
-                <a href="${news.url}" target="_blank" style="font-size:13px; text-decoration:none; color:inherit; font-weight:500;">
-                    ${news.title.substring(0, 60)}...
-                </a>
-            </div>
-        `).join('');
-    } catch (err) { console.error("Crypto API Error", err); }
+        const response = await fetch(
+            'https://dev.to/api/articles?tag=cryptocurrency&per_page=5',
+            { headers: { Accept: 'application/json' } }
+        );
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const articles = await response.json();
+        if (!articles.length) throw new Error('No crypto articles');
+
+        container.innerHTML = articles.slice(0, 5).map(news => {
+            const image = news.cover_image || 'https://via.placeholder.com/80x80?text=Crypto';
+            const title = news.title || 'Crypto market update';
+            const url = news.url || 'https://dev.to/t/cryptocurrency';
+            return `
+                <div class="news-item" style="margin-bottom:12px; display:flex; align-items:center; gap:10px;">
+                    <img src="${image}" alt="" style="width:40px; height:40px; border-radius:4px;">
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" style="font-size:13px; text-decoration:none; color:inherit; font-weight:500;">
+                        ${title.substring(0, 100)}
+                    </a>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        console.warn("Crypto news unavailable:", err);
+        container.innerHTML = '<p>Live crypto news is temporarily unavailable.</p>';
+    }
 }
 
 async function fetchDevToArticle() {
     try {
         const response = await fetch('https://dev.to/api/articles?tag=webdev&per_page=1');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         if(data[0]) populateCard(data[0], 'webdev', 'Dev.to');
-    } catch (err) { console.error("Dev.to API Error", err); }
+    } catch (err) { console.warn("Dev.to API unavailable:", err); }
 }
 
-async function fetchNewsAPI(query, category) {
+async function fetchDevToArticleByTag(tag, category) {
     try {
-        const response = await fetch(`https://newsapi.org/v2/everything?q=${encodeURIComponent(query)}&language=en&pageSize=1&apiKey=${NEWS_API_KEY}`);
+        const response = await fetch(`https://dev.to/api/articles?tag=${encodeURIComponent(tag)}&per_page=1`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        if(data.articles && data.articles[0]) {
-            populateCard(data.articles[0], category, 'NewsAPI');
-        }
-    } catch (err) { console.error(`NewsAPI Error (${category}):`, err); }
+        if (data[0]) populateCard(data[0], category, 'Dev.to');
+    } catch (err) { console.warn(`Dev.to API unavailable (${category}):`, err); }
 }
 
 // --- UI Helper ---

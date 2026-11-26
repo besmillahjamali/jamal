@@ -641,6 +641,11 @@ nav ul li a {
     display: flex;
 }
 
+.dropdown-container:focus-within .dropdown-content,
+.dropdown-container.open .dropdown-content {
+    display: flex;
+}
+
 /* --- Language and Theme Button Styles --- */
 .dropdown-container button {
     display: block;
