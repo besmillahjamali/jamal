@@ -1095,7 +1095,12 @@ function populateCard(article, category, source) {
     card.querySelector('h3').innerText = title;
     card.querySelector('.post-date').innerText = `${category.toUpperCase()} | ${formattedDate}`;
     card.querySelector('p:not(.post-date)').innerText = description.substring(0, 100) + '...';
-    card.querySelector('.read-more').href = url;
+    const readMore = card.querySelector('.read-more');
+    if (readMore) {
+        readMore.href = url;
+        readMore.target = '_blank';
+        readMore.rel = 'noopener noreferrer';
+    }
 }
 
 // Start the process
